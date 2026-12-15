@@ -539,6 +539,18 @@ void Editor::handle_x11_events() noexcept {
         // function runs on the event loop timer (~60 Hz), so this fires
         // shortly after the window stops moving.
         using namespace std::chrono_literals;
+
+        // We only receive `ConfigureNotify` events for `parent_window_` and
+        // `host_window_`. When the host nests its windows and we couldn't find
+        // the outermost one (DaVinci Resolve doesn't set `WM_WINDOW_ROLE`),
+        // then we won't hear about it being moved.
+        const std::array<int16_t, 2> x11_position = get_parent_window_offset();
+        if (x11_position != last_x11_position_) {
+            last_x11_position_ = x11_position;
+            pending_win32_sync_ = x11_position;
+            last_position_change_ = std::chrono::steady_clock::now();
+        }
+
         if (pending_win32_sync_ &&
             std::chrono::steady_clock::now() - last_position_change_ > 150ms) {
             const std::array<int16_t, 2> position = *pending_win32_sync_;

@@ -439,6 +439,11 @@ class Editor {
      */
     std::optional<std::array<int16_t, 2>> pending_win32_sync_;
     /**
+     * The position of `parent_window_` relative to the root window the last
+     * time we checked, to detect moves we don't get an event for.
+     */
+    std::optional<std::array<int16_t, 2>> last_x11_position_;
+    /**
      * The last time the parent window's position changed, used to debounce
      * `pending_win32_sync_`.
      */
