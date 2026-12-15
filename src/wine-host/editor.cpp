@@ -499,15 +499,23 @@ std::array<int16_t, 2> Editor::get_parent_window_offset() {
 }
 
 void Editor::sync_win32_position(int16_t x, int16_t y) {
-    if (last_win32_position_ && (*last_win32_position_)[0] == x &&
-        (*last_win32_position_)[1] == y) {
+    // `x` and `y` are X11 root window coordinates, but `SetWindowPos()` takes
+    // Win32 virtual screen coordinates, whose origin is the top left corner of
+    // the primary monitor. The monitor layout can change at runtime.
+    const int win32_x = GetSystemMetrics(SM_XVIRTUALSCREEN) + x;
+    const int win32_y = GetSystemMetrics(SM_YVIRTUALSCREEN) + y;
+
+    if (last_win32_position_ && (*last_win32_position_)[0] == win32_x &&
+        (*last_win32_position_)[1] == win32_y) {
         return;
     }
-    last_win32_position_ = {{x, y}};
+    last_win32_position_ = {{win32_x, win32_y}};
 
     logger_.log_editor_trace([&]() {
         return "DEBUG: Syncing win32 window position to (" +
-               std::to_string(x) + ", " + std::to_string(y) + ")";
+               std::to_string(win32_x) + ", " + std::to_string(win32_y) +
+               ") from X11 root position (" + std::to_string(x) + ", " +
+               std::to_string(y) + ")";
     });
 
     // Wine will react to this by also moving `wine_window_`, but since it
@@ -516,7 +524,7 @@ void Editor::sync_win32_position(int16_t x, int16_t y) {
     // (0, 0) when it sees the resulting `ConfigureNotify`, and once Wine's
     // window state settles the positions converge (the win32 rect stays at
     // the absolute position, the X11 window stays at the wrapper's origin).
-    SetWindowPos(win32_window_.handle_, nullptr, x, y, 0, 0,
+    SetWindowPos(win32_window_.handle_, nullptr, win32_x, win32_y, 0, 0,
                  SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
                      SWP_NOSENDCHANGING | SWP_DEFERERASE);
 }

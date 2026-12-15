@@ -428,7 +428,7 @@ class Editor {
      * The last absolute screen position we synced to the win32 side with
      * `sync_win32_position()`, to avoid redundant `SetWindowPos()` calls.
      */
-    std::optional<std::array<int16_t, 2>> last_win32_position_;
+    std::optional<std::array<int, 2>> last_win32_position_;
     /**
      * A deferred `sync_win32_position()` target. While the window is being
      * dragged we receive a stream of `ConfigureNotify` events, and syncing
